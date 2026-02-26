@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#6D28D9" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Crashout Tracker</title>
+
+  <style>
+    :root{
+      --bg1:#160826;
+      --bg2:#2a0f4c;
+      --card:#ffffff12;
+      --card2:#ffffff1a;
+      --stroke:#ffffff20;
+      --text:#f5f3ff;
+      --muted:#e9d5ffcc;
+      --purple:#a78bfa;
+      --purple2:#7c3aed;
+      --pink:#f0abfc;
+      --good:#34d399;
+      --danger:#fb7185;
+      --shadow: 0 18px 60px #00000055;
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-rounded, system-ui, -apple-system, "SF Pro Rounded", "SF Pro Text", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 15% 0%, #7c3aed55, transparent 60%),
+        radial-gradient(900px 600px at 90% 20%, #f0abfc40, transparent 55%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+      display:flex;
+      justify-content:center;
+      overflow-x:hidden;
+    }
+
+    .app{
+      width:min(560px, 100%);
+      padding: 14px 0 26px;
+      position: relative;
+    }
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding: 6px 4px 12px;
+    }
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      min-width: 0;
+    }
+    h1{
+      margin:0;
+      font-size: 22px;
+      letter-spacing: .2px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      white-space:nowrap;
+    }
+    .sparkle{
+      width: 26px; height: 26px;
+      display:inline-grid; place-items:center;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      box-shadow: 0 10px 30px #a78bfa40;
+      flex: 0 0 auto;
+    }
+    .sub{
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.25;
+      max-width: 42ch;
+    }
+
+    .pill{
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      font-size: 12px;
+      color: var(--muted);
+      backdrop-filter: blur(10px);
+      white-space:nowrap;
+    }
+
+    .grid{ display:grid; gap:14px; }
+
+    .card{
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--card), var(--card2));
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position: relative;
+    }
+    .card-inner{ padding: 16px; }
+
+    /* Widget-style today card */
+    .widget{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 14px 14px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ffffff12, #ffffff08);
+      border: 1px solid #ffffff1f;
+      box-shadow: 0 14px 40px #00000045;
+      position: relative;
+      overflow:hidden;
+    }
+    .widget::before{
+      content:"";
+      position:absolute;
+      inset:-60px -60px auto auto;
+      width:180px; height:180px;
+      background: radial-gradient(circle at 30% 30%, #f0abfc66, transparent 60%);
+      transform: rotate(14deg);
+      pointer-events:none;
+    }
+    .widget-left{ display:flex; flex-direction:column; gap:4px; }
+    .widget-title{
+      font-size: 13px;
+      color: var(--muted);
+      display:flex; align-items:center; gap:8px;
+    }
+    .widget-count{
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1;
+      margin:0;
+    }
+    .widget-mini{
+      display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;
+    }
+
+    .btn{
+      appearance:none; border:none; cursor:pointer;
+      border-radius: 18px;
+      padding: 14px 14px;
+      font-weight: 800;
+      color: #1a062e;
+      background: linear-gradient(135deg, var(--pink), var(--purple), var(--purple2));
+      box-shadow: 0 18px 50px #7c3aed55;
+      transition: transform .05s ease, filter .15s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: translateY(1px) scale(.99); filter: brightness(.98); }
+
+    .btn-secondary{
+      background: #ffffff12;
+      color: var(--text);
+      border: 1px solid #ffffff26;
+      box-shadow: none;
+      font-weight: 700;
+    }
+    .btn-danger{
+      background: #ffffff12;
+      color: var(--danger);
+      border: 1px solid #ffffff26;
+      box-shadow:none;
+      font-weight: 750;
+    }
+    .btn-small{
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+    }
+
+    .actions-row{
+      display:flex; gap:10px; flex-wrap:wrap;
+      padding: 0 16px 16px;
+    }
+
+    /* Calendar header */
+    .cal-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding: 16px 16px 10px;
+    }
+    .cal-title{
+      display:flex; flex-direction:column; gap:3px;
+      min-width: 0;
+    }
+    .cal-title h2{
+      margin:0;
+      font-size: 16px;
+      letter-spacing:.2px;
+      white-space:nowrap;
+    }
+    .cal-sub{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cal-nav{
+      display:flex; gap:8px; align-items:center;
+      flex: 0 0 auto;
+    }
+
+    /* Calendar grid */
+    .dow{
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap:8px;
+      padding: 0 16px 8px;
+    }
+    .dow span{
+      font-size: 11px;
+      color: var(--muted);
+      text-align:center;
+      letter-spacing: .2px;
+      user-select:none;
+    }
+    .cal{
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap:8px;
+      padding: 0 16px 16px;
+    }
+    .day{
+      position:relative;
+      border-radius: 16px;
+      background: #ffffff0d;
+      border: 1px solid #ffffff14;
+      padding: 10px 10px 10px;
+      min-height: 58px;
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+      overflow:hidden;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+    .day:active{ transform: scale(.99); }
+
+    .day.other{
+      opacity: .55;
+      background: #ffffff08;
+    }
+    .day.today{
+      border-color:#f0abfc55;
+      box-shadow: 0 10px 28px #f0abfc1f;
+      background: linear-gradient(180deg, #f0abfc18, #ffffff0a);
+    }
+    .n{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge{
+      position:absolute;
+      right:8px;
+      bottom:8px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      display:inline-grid;
+      place-items:center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #1a062e;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      box-shadow: 0 10px 26px #a78bfa40;
+    }
+    .badge.zero{ display:none; }
+
+    .day .mini-dot{
+      position:absolute;
+      left:-18px; top:-18px;
+      width: 54px; height: 54px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #a78bfa40, transparent 65%);
+      pointer-events:none;
+    }
+
+    .hint{
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 16px 14px;
+      line-height: 1.3;
+    }
+
+    /* Toast */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 18px);
+      transform: translateX(-50%);
+      background: #0b0613cc;
+      color: var(--text);
+      border: 1px solid #ffffff24;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 50;
+    }
+    .toast.show{
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    /* Cute burst animation */
+    .burst-layer{
+      position: fixed;
+      inset: 0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index: 40;
+    }
+    .particle{
+      position:absolute;
+      font-size: 18px;
+      will-change: transform, opacity;
+      animation: pop 900ms ease-out forwards;
+      filter: drop-shadow(0 10px 18px #00000055);
+      opacity: 0;
+    }
+    @keyframes pop{
+      0%   { transform: translate(var(--x0), var(--y0)) scale(.5) rotate(0deg); opacity: 0; }
+      10%  { opacity: 1; }
+      100% { transform: translate(var(--x1), var(--y1)) scale(1.2) rotate(var(--r)); opacity: 0; }
+    }
+
+    /* Small shimmer when count updates */
+    .pulse{
+      animation: pulse 240ms ease-out;
+    }
+    @keyframes pulse{
+      0%{ transform: scale(1); }
+      55%{ transform: scale(1.03); }
+      100%{ transform: scale(1); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" role="application" aria-label="Crashout Tracker">
+    <header>
+      <div class="title">
+        <h1><span class="sparkle">✦</span> Crashout Tracker</h1>
+        <div class="sub">Tap a day to add +1.</div>
+      </div>
+      <div class="pill" id="todayPill">Today • --</div>
+    </header>
+
+    <div class="grid">
+      <!-- Widget-style Today card -->
+      <section class="card">
+        <div class="card-inner">
+          <div class="widget">
+            <div class="widget-left">
+              <div class="widget-title">Today’s crashouts <span class="pill" id="todayYmd">----</span></div>
+              <p class="widget-count" id="todayCount">0</p>
+            </div>
+            <div class="widget-mini">
+              <button class="btn btn-small" id="logBtn">Log +1 💜</button>
+              <button class="btn btn-secondary btn-small" id="undoBtn">Undo -1</button>
+              <button class="btn btn-danger btn-small" id="resetBtn">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="hint">Tap any calendar day to log +1. Tap “Edit” (or long-press a day) to set an exact number.</div>
+      </section>
+
+      <!-- Calendar -->
+      <section class="card">
+        <div class="cal-head">
+          <div class="cal-title">
+            <h2 id="monthLabel">Month YYYY</h2>
+            <div class="cal-sub">Total logged: <span id="totalLabel">0</span></div>
+          </div>
+          <div class="cal-nav">
+            <button class="btn btn-secondary btn-small" id="prevMonth" aria-label="Previous month">‹</button>
+            <button class="btn btn-secondary btn-small" id="goToday" aria-label="Go to today">Today</button>
+            <button class="btn btn-secondary btn-small" id="nextMonth" aria-label="Next month">›</button>
+          </div>
+        </div>
+
+        <div class="dow">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+
+        <div class="cal" id="calendarGrid"></div>
+
+        <div class="actions-row">
+          <button class="btn btn-secondary btn-small" id="exportBtn">Export</button>
+          <button class="btn btn-secondary btn-small" id="importBtn">Import</button>
+          <button class="btn btn-secondary btn-small" id="clearAllBtn">Clear all</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
+  <div class="toast" id="toast">Saved 💜</div>
+
+  <script>
+    // -------------------------
+    // Storage model: { "YYYY-MM-DD": number }
+    // -------------------------
+    const KEY = "crashout_tracker_v2";
+
+    const elTodayPill = document.getElementById("todayPill");
+    const elTodayYmd = document.getElementById("todayYmd");
+    const elTodayCount = document.getElementById("todayCount");
+    const elMonthLabel = document.getElementById("monthLabel");
+    const elTotalLabel = document.getElementById("totalLabel");
+    const elGrid = document.getElementById("calendarGrid");
+    const toast = document.getElementById("toast");
+    const burstLayer = document.getElementById("burstLayer");
+
+    const btnLog = document.getElementById("logBtn");
+    const btnUndo = document.getElementById("undoBtn");
+    const btnReset = document.getElementById("resetBtn");
+    const btnPrev = document.getElementById("prevMonth");
+    const btnNext = document.getElementById("nextMonth");
+    const btnGoToday = document.getElementById("goToday");
+    const btnExport = document.getElementById("exportBtn");
+    const btnImport = document.getElementById("importBtn");
+    const btnClearAll = document.getElementById("clearAllBtn");
+
+    // Calendar view state (current displayed month)
+    let view = new Date();
+    view.setDate(1);
+
+    function ymd(date = new Date()){
+      const y = date.getFullYear();
+      const m = String(date.getMonth()+1).padStart(2,"0");
+      const d = String(date.getDate()).padStart(2,"0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseYmd(s){
+      const [y,m,d] = s.split("-").map(Number);
+      return new Date(y, m-1, d);
+    }
+
+    function prettyMonth(date){
+      return date.toLocaleDateString(undefined, { month:"long", year:"numeric" });
+    }
+
+    function prettyDate(ymdStr){
+      const dt = parseYmd(ymdStr);
+      return dt.toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric", year:"numeric" });
+    }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        if(!raw) return {};
+        const obj = JSON.parse(raw);
+        if(obj && typeof obj === "object") return obj;
+      }catch(e){}
+      return {};
+    }
+
+    function save(data){
+      localStorage.setItem(KEY, JSON.stringify(data));
+      showToast("Saved 💜");
+    }
+
+    function clampInt(n){
+      return Math.max(0, Math.floor(Number(n) || 0));
+    }
+
+    function getCount(data, key){
+      return clampInt(data[key] || 0);
+    }
+
+    function setCount(data, key, value){
+      data[key] = clampInt(value);
+      return data;
+    }
+
+    function addOne(data, key){
+      data[key] = getCount(data, key) + 1;
+      return data;
+    }
+
+    function totalCount(data){
+      return Object.values(data).reduce((a,b)=>a + (Number(b)||0), 0);
+    }
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(()=>toast.classList.remove("show"), 1200);
+    }
+
+    // -------------------------
+    // Cute burst animation
+    // -------------------------
+    function burstAt(x, y){
+      const emojis = ["💜","✨","💫","💗","✦","🌸"];
+      const count = 10;
+
+      for(let i=0;i<count;i++){
+        const p = document.createElement("div");
+        p.className = "particle";
+        p.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+
+        const dx = (Math.random() * 180 - 90);
+        const dy = (Math.random() * 180 - 120);
+        const r  = (Math.random() * 140 - 70) + "deg";
+
+        p.style.left = (x) + "px";
+        p.style.top  = (y) + "px";
+        p.style.setProperty("--x0", "0px");
+        p.style.setProperty("--y0", "0px");
+        p.style.setProperty("--x1", dx + "px");
+        p.style.setProperty("--y1", dy + "px");
+        p.style.setProperty("--r", r);
+
+        burstLayer.appendChild(p);
+        p.addEventListener("animationend", ()=> p.remove());
+      }
+    }
+
+    function pulse(el){
+      el.classList.remove("pulse");
+      // force reflow
+      void el.offsetWidth;
+      el.classList.add("pulse");
+    }
+
+    // -------------------------
+    // Calendar building (Flo-like grid)
+    // -------------------------
+    function buildCalendar(){
+      const data = load();
+      const todayKey = ymd(new Date());
+      const today = parseYmd(todayKey);
+
+      elMonthLabel.textContent = prettyMonth(view);
+      elTotalLabel.textContent = totalCount(data);
+
+      elGrid.innerHTML = "";
+
+      const firstDayOfMonth = new Date(view.getFullYear(), view.getMonth(), 1);
+      const startDow = firstDayOfMonth.getDay(); // 0 Sun
+      // Start date = Sunday of the week containing the 1st
+      const start = new Date(firstDayOfMonth);
+      start.setDate(start.getDate() - startDow);
+
+      // 6 weeks grid (42 cells) like many calendar UIs
+      for(let i=0;i<42;i++){
+        const dt = new Date(start);
+        dt.setDate(start.getDate() + i);
+
+        const key = ymd(dt);
+        const inMonth = (dt.getMonth() === view.getMonth());
+        const isToday = (key === todayKey);
+        const val = getCount(data, key);
+
+        const cell = document.createElement("div");
+        cell.className = "day" + (inMonth ? "" : " other") + (isToday ? " today" : "");
+        cell.innerHTML = `
+          <div class="mini-dot"></div>
+          <div class="n">${dt.getDate()}</div>
+          <div class="badge ${val===0 ? "zero" : ""}">${val}</div>
+        `;
+
+        // Tap = +1
+        cell.addEventListener("click", (e)=>{
+          const d = load();
+          addOne(d, key);
+          save(d);
+
+          // animation burst at tap
+          const rect = cell.getBoundingClientRect();
+          burstAt(rect.left + rect.width/2, rect.top + rect.height/2);
+
+          renderAll();
+        });
+
+        // Long press = edit (mobile-friendly)
+        let pressTimer = null;
+        const startPress = () => {
+          pressTimer = setTimeout(() => {
+            editDay(key);
+          }, 420);
+        };
+        const cancelPress = () => {
+          if(pressTimer) clearTimeout(pressTimer);
+          pressTimer = null;
+        };
+
+        cell.addEventListener("touchstart", startPress, {passive:true});
+        cell.addEventListener("touchend", cancelPress);
+        cell.addEventListener("touchmove", cancelPress);
+        cell.addEventListener("mousedown", startPress);
+        cell.addEventListener("mouseup", cancelPress);
+        cell.addEventListener("mouseleave", cancelPress);
+
+        elGrid.appendChild(cell);
+      }
+    }
+
+    function editDay(key){
+      const data = load();
+      const current = getCount(data, key);
+      const next = prompt(`Set crashouts for ${prettyDate(key)}:`, String(current));
+      if(next === null) return;
+      setCount(data, key, next);
+      save(data);
+      renderAll();
+      showToast("Updated ✨");
+    }
+
+    // -------------------------
+    // Today widget render
+    // -------------------------
+    function renderTodayWidget(){
+      const data = load();
+      const tKey = ymd(new Date());
+      const tCount = getCount(data, tKey);
+
+      elTodayPill.textContent = `Today • ${tKey}`;
+      elTodayYmd.textContent = tKey;
+      elTodayCount.textContent = tCount;
+      pulse(elTodayCount);
+    }
+
+    function renderAll(){
+      renderTodayWidget();
+      buildCalendar();
+    }
+
+    // -------------------------
+    // Widget buttons
+    // -------------------------
+    btnLog.addEventListener("click", (e)=>{
+      const data = load();
+      const tKey = ymd(new Date());
+      addOne(data, tKey);
+      save(data);
+
+      // burst near the button
+      const rect = btnLog.getBoundingClientRect();
+      burstAt(rect.left + rect.width/2, rect.top + rect.height/2);
+
+      renderAll();
+    });
+
+    btnUndo.addEventListener("click", ()=>{
+      const data = load();
+      const tKey = ymd(new Date());
+      setCount(data, tKey, getCount(data, tKey) - 1);
+      save(data);
+      renderAll();
+    });
+
+    btnReset.addEventListener("click", ()=>{
+      const data = load();
+      const tKey = ymd(new Date());
+      setCount(data, tKey, 0);
+      save(data);
+      renderAll();
+      showToast("Reset done 💜");
+    });
+
+    // -------------------------
+    // Month navigation
+    // -------------------------
+    btnPrev.addEventListener("click", ()=>{
+      view = new Date(view.getFullYear(), view.getMonth()-1, 1);
+      buildCalendar();
+    });
+
+    btnNext.addEventListener("click", ()=>{
+      view = new Date(view.getFullYear(), view.getMonth()+1, 1);
+      buildCalendar();
+    });
+
+    btnGoToday.addEventListener("click", ()=>{
+      const now = new Date();
+      view = new Date(now.getFullYear(), now.getMonth(), 1);
+      renderAll();
+      showToast("Back to today ✨");
+    });
+
+    // -------------------------
+    // Export / Import / Clear
+    // -------------------------
+    btnExport.addEventListener("click", ()=>{
+      const data = load();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "crashout-tracker-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported 💾");
+    });
+
+    btnImport.addEventListener("click", async ()=>{
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "application/json";
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if(!file) return;
+        try{
+          const txt = await file.text();
+          const obj = JSON.parse(txt);
+          if(!obj || typeof obj !== "object") throw new Error("Bad file");
+
+          const data = load();
+          for(const [k,v] of Object.entries(obj)){
+            if(/^\d{4}-\d{2}-\d{2}$/.test(k)){
+              data[k] = clampInt(v);
+            }
+          }
+          save(data);
+          renderAll();
+          showToast("Imported ✅");
+        }catch(e){
+          alert("Import failed. Make sure it’s a valid export JSON.");
+        }
+      };
+      input.click();
+    });
+
+    btnClearAll.addEventListener("click", ()=>{
+      const ok = confirm("Clear ALL crashout data on this device?");
+      if(!ok) return;
+      localStorage.removeItem(KEY);
+      renderAll();
+      showToast("Cleared 🧼");
+    });
+
+    // -------------------------
+    // Service worker
+    // -------------------------
+    if("serviceWorker" in navigator){
+      window.addEventListener("load", ()=>{
+        navigator.serviceWorker.register("sw.js").catch(()=>{});
+      });
+    }
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
